@@ -11,7 +11,7 @@ jobs:
 
       - name: Setup environment
         run: |
-          sudo bash -c 'bash <(curl -s https://immortalwrt.org)'
+          sudo bash -c 'bash <(curl -s https://build-scripts.immortalwrt.org/init_build_environment.sh)'
 
       - name: Update feeds
         run: |
