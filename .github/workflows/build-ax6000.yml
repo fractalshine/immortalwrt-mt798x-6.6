@@ -1,0 +1,45 @@
+name: Build AX6000 ubootmod HQoS
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup environment
+        run: |
+          sudo bash -c 'bash <(curl -s https://immortalwrt.org)'
+
+      - name: Update feeds
+        run: |
+          ./scripts/feeds update -a
+          ./scripts/feeds install -a
+
+      - name: Configure target and packages
+        run: |
+          cp -f defconfig/mt7986-ax6000.config .config
+          cat << 'EOF' >> .config
+          CONFIG_TARGET_DEVICE_mediatek_filogic_DEVICE_xiaomi_redmi-router-ax6000=n
+          CONFIG_TARGET_DEVICE_mediatek_filogic_DEVICE_xiaomi_redmi-router-ax6000-ubootmod=y
+          CONFIG_PACKAGE_kmod-mtkhnat=y
+          CONFIG_PACKAGE_luci-app-mtkhnat=y
+          CONFIG_PACKAGE_luci-app-turboacc=y
+          CONFIG_PACKAGE_kmod-wireguard=y
+          CONFIG_PACKAGE_wireguard-tools=y
+          CONFIG_PACKAGE_luci-proto-wireguard=y
+          EOF
+          make defconfig
+
+      - name: Build firmware
+        run: |
+          make download -j$(nproc)
+          make -j$(nproc) || make -j1 V=s
+
+      - name: Upload firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: ax6000-ubootmod-hqos
+          path: bin/targets/mediatek/filogic/*ubootmod*
